@@ -1,6 +1,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <ctime>
+#include <fstream>
 
 #include <3ds.h>
 #include <citro3d.h>
@@ -346,14 +347,12 @@ int main(int argc, char *argv[])
 	{
 		hidScanInput();
 		auto const kHeld = hidKeysHeld();
-
 		cdi->pd.set_button(PointingDevice::Left, kHeld & KEY_LEFT);
 		cdi->pd.set_button(PointingDevice::Right, kHeld & KEY_RIGHT);
 		cdi->pd.set_button(PointingDevice::Down, kHeld & KEY_DOWN);
 		cdi->pd.set_button(PointingDevice::Up, kHeld & KEY_UP);
 		cdi->pd.set_button(PointingDevice::Button1, kHeld & KEY_A);
 		cdi->pd.set_button(PointingDevice::Button2, kHeld & KEY_B);
-
 		cdi->run_frame(false);
 		texture.Update(cdi->get_display(), cdi->get_display_width());
 
@@ -381,7 +380,7 @@ int main(int argc, char *argv[])
 		// Generate the ImGui graphics
 		ImGui::Render();
 
-		C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+		C3D_FrameBegin(C3D_FRAME_NONBLOCK);
 
 		// clear frame/depth buffers
 		C3D_RenderTargetClear(s_top, C3D_CLEAR_ALL, 0x000000FF, 0);

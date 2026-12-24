@@ -178,7 +178,7 @@ int main(int argc, char** argv)
 	while (!has_quit)
 	{
         SDL_Event e;
-        if(SDL_PollEvent(&e)) 
+        if (SDL_PollEvent(&e))
         {
 			int w, h;
 			SDL_GetWindowSize(screen.Video.window, &w, &h);
@@ -265,6 +265,6 @@ int main(int argc, char** argv)
 			}
 		}
 	}
-	
+
 	return 0;
 }

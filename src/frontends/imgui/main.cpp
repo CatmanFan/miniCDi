@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <SDL2/SDL.h>
 
 // CD-i emulator library
@@ -318,7 +319,7 @@ int main(int argc, char** argv)
 	while (!has_quit)
 	{
 		SDL_Event e;
-		while(SDL_PollEvent(&e)) 
+		while (SDL_PollEvent(&e))
 		{
 			if (philips_player == NULL)
 				ImGui_ImplSDL2_ProcessEvent(&e);
@@ -429,7 +430,7 @@ int main(int argc, char** argv)
 
 		SDL_SetRenderDrawColor(renderer, 0,0,0,255);
 		SDL_RenderClear(renderer);
-		if (philips_player != NULL) 
+		if (philips_player != NULL)
 		{
 			SDL_Rect display = {114,0,768,560};
 			SDL_RenderCopy(renderer, framebuffer, NULL, &display);

@@ -710,9 +710,9 @@ void MCD212::reset()
 	MF[1] = FT[1] = 0;
 
 	// initialization
-	CF = 1; // crystal frequency
-	FD = MiniCDI::Config.PAL ? 0 : 1; // frame duration
-	SM = 1; // interlace (unnecessary)
+	CF = 1; // crystal frequency (always 30/30.2098 MHz if set to 1)
+	FD = !MiniCDI::Config.PAL; // frame duration
+	SM = 0; // interlace (unnecessary)
 
 	interlace = false;
 	linesV = 0;

@@ -25,16 +25,16 @@ struct MCD212
 
 	enum Type
 	{
-		NTSCMonitor,	// 525 (360x240)
-		NTSCTV,			// 525 (384x240)
-		PAL				// 625 (384x280)
+		NTSCMonitor,	/// 525 (360x240) - CF: 0
+		NTSCTV,			/// 525 (384x240) - CF: 1 but FD: 0
+		PAL				/// 625 (384x280) - CF: 1 but FD: 1
 	};
 
 	enum Resolution
 	{
-		NormalRes,		// 1:1
-		DoubleRes,		// 2:1 (horizontal doubled)
-		HighRes			// 2:2 (both doubled)
+		NormalRes,		/// 1:1 ratio
+		DoubleRes,		/// 2:1 ratio (horizontal width only)
+		HighRes			/// 2:2 ratio
 	};
 
 	enum MosaicFactor
@@ -218,7 +218,7 @@ struct MCD212
 			DD,			/** (DTACK Delay)		1 = DTACK active **/
 			DD1, DD2,	/**	selects DTack type **/
 			TD,			/** (Type DRAM)			0 = 256KB * 4 or 256KB * 16; 1 = 1MB * 4 **/
-			ST,			/**	(Standard)			1 = screen height -= 40 in PAL, screen width shifted to 360 in NTSC or bitmap width made to 384 in PAL **/
+			ST,			///	(Standard)			1 = controls screen res: screen height -= 40 in PAL, screen width shifted to 360 in NTSC or bitmap width made to 384 in PAL
 			BE[2],		/** (Bus Error) **/
 			DE,			/** (Display Enable)	1 = DRAM display access and synchronisation output **/
 			CF,			/** (Crystal Frequency)	0 = PAL (28MHz); 1 = NTSC (30MHz) **/

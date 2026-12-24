@@ -18,14 +18,15 @@ bool CDIC::disc_check_filter()
 		// Use order from MAME
 
 		// Skip if FILE register mask does not match subheader file byte
-		if ((disc->Sector[CDiDisc::SH_FILE2] << 8) != FILE) return false;
+		if ((disc->Sector[CDiDisc::SH_FILE2] << 8) != FILE)
+			return false;
 
 		// Autoread if EOF, EOR or Trigger bits set
 		if (disc->Sector[CDiDisc::SH_SUBMODE2] & 0b10010001)
 		{
 			if (disc->Sector[CDiDisc::SH_SUBMODE2] & 0b10000000)
 			{
-				MiniCDI::Log("[CDIC] MODE2: reached EOF");
+				MiniCDI::Log("[CDIC] EOF (MODE2)");
 				CdicController.reading = false;
 			}
 
@@ -33,10 +34,12 @@ bool CDIC::disc_check_filter()
 		}
 
 		// Ignore message or empty sector (Green Book II.4.9.1, MAME)
-		if (!(disc->Sector[CDiDisc::SH_SUBMODE2] & 0b00001110)) return false;
+		if (!(disc->Sector[CDiDisc::SH_SUBMODE2] & 0b00001110))
+			return false;
 
 		// Skip if CHAN register mask does not match subheader channel byte
-		if (!(CHAN & (1<<disc->Sector[CDiDisc::SH_CHAN2]))) return false;
+		if (!(CHAN & (1<<disc->Sector[CDiDisc::SH_CHAN2])))
+			return false;
 	}
 
 	return true;
@@ -47,33 +50,24 @@ void CDIC::disc_process_sector()
 	if (!CdicController.reading)
 		return;
 
-	if (CdicController.delayed_sectors > 0)
-	{
-		CdicController.delayed_sectors--;
-		if (CdicController.delayed_sectors > 0)
-			return;
-	}
-
 	if (disc_check_filter()) // This skips if MODE2 is not satisfied
 	{
 		DBUF &= ~0x0004; // Reset audio (per MAME)
 		DBUF ^= 0x0001; // Update buffer index (per MAME). This has to be done BEFORE targetAddr is defined otherwise disc will not init.
-		//MiniCDI::Log("[CDIC] Reading sector %02X:%02X:%02X to $%08X", disc->Sector[CDiDisc::H_MIN], disc->Sector[CDiDisc::H_SEC], disc->Sector[CDiDisc::H_FRAME]);
 
 		uint32_t targetAddr = 0x300000 + ((DBUF & 0x01)*0xA00);
+		MiniCDI::Log("[CDIC] Read %02X:%02X:%02X to $%08X", disc->Sector[CDiDisc::H_MIN], disc->Sector[CDiDisc::H_SEC], disc->Sector[CDiDisc::H_FRAME], targetAddr);
 
 		// Fetch mainchannel data from frame, followed by subchannel data.
 		// These bytes should be separated if the sector is passed as audio
-		memcpy(&memory[targetAddr], &disc->Sector[0], 8);
-		targetAddr += 8;
+		memcpy(memory + targetAddr, &disc->Sector[CDiDisc::H_MIN], 8);
 
 		// At this point the CDIC should switch to the ADPCM buffer if the fetched sector is of audio type.
 		// Submode filter (Form=1, Data=0, Audio=1, Video=0) is defined in Figure IV.3 of the Green Book
-		bool is_adpcm = disc->Sector[CDiDisc::H_MODE] == 2 && CdicController.is_mode2
-					 && (disc->Sector[CDiDisc::SH_SUBMODE2] & 0b00101110) == 0b00100100
-					 && (ACHAN & (1 << disc->Sector[CDiDisc::SH_CHAN2]));
-
-		if (is_adpcm)
+		if (CdicController.is_mode2
+		&& disc->Sector[CDiDisc::H_MODE] == 2
+		&& (disc->Sector[CDiDisc::SH_SUBMODE2] & 0b00101110) == 0b00100100
+		&& (ACHAN & (1 << disc->Sector[CDiDisc::SH_CHAN2])))
 		{
 			DBUF |= 0x0004; // Set audio bit in DBUF to declare reception into ADPCM buffer
 			targetAddr += 0x2800; // Jump to ADPCM buffer address
@@ -82,9 +76,9 @@ void CDIC::disc_process_sector()
 			AUDIOCONTROLLER_SETBUF((DBUF & 0x01) ? 2 : 1);
 		}
 
-		memcpy(&memory[targetAddr], &disc->Sector[8], 2332);
+		memcpy(memory + targetAddr + 8, &disc->Sector[CDiDisc::SH_FILE2], 2332);
 
-		targetAddr += 2332;
+		/*targetAddr += 2332;
 		// switch (mode) default:
 		memory[targetAddr++] = 0x41; // Control
 		memory[targetAddr++] = 0x01; // Track
@@ -97,20 +91,20 @@ void CDIC::disc_process_sector()
 		memory[targetAddr++] = disc->Sector[CDiDisc::H_SEC];
 		memory[targetAddr++] = disc->Sector[CDiDisc::H_FRAME];
 		memory[targetAddr++] = 0xFF; // CRC
-		memory[targetAddr++] = 0xFF; // CRC
+		memory[targetAddr++] = 0xFF; // CRC*/
 
 		DBUF |= 0x4000; // send DATA to CPU
 		XBUF |= 0x8000; // sector filled for processing (causes IRQ)
 		_68070->interrupt(SCC68070::IPL_IN4N, true);
 	}
 
-	// Update LBA
-	if (CdicController.reading && !CdicController.seek) {
-		CdicController.curr_lba++;
-		disc->read_sector(CdicController.curr_lba);
-	} else {
-		MiniCDI::Log("[CDIC] Stopped automatically");
+	// Stop reading if seeking sector
+	if (!CdicController.reading || CdicController.seek) {
+		disc->close_file();
 		CdicController = {0};
+	} else {
+		disc->lba++;
+		disc->read_sector();
 	}
 }
 
@@ -164,12 +158,6 @@ void CDIC::update_soundmap_unit()
 	}
 }
 
-void CDIC::tick()
-{
-	disc_process_sector();
-	update_soundmap_unit();
-}
-
 uint16_t CDIC::read16(uint32_t addr)
 {
 	switch (addr)
@@ -221,11 +209,9 @@ uint16_t CDIC::read16(uint32_t addr)
 
 		case 0x303FFA: case 0x303FFB:
 		{
-			//MiniCDI::Log("[CDIC] AUDCTL => %04X", AUDCTL);
+			MiniCDI::Log("[CDIC] AUDCTL => %04X", AUDCTL);
 			const uint16_t value = AUDCTL;
-			if (AUDCTL & 0x0001) {
-				AUDCTL &= ~0x0001;
-			}
+			AUDCTL &= ~1;
 			return value;
 		}
 
@@ -254,12 +240,12 @@ void CDIC::write16(uint32_t addr, uint16_t value)
 			break;
 
 		case 0x303C06: case 0x303C07:
-			//MiniCDI::Log("[CDIC] FILE <= %04X", value);
+			MiniCDI::Log("[CDIC] FILE $%04X", value);
 			FILE = value;
 			break;
 
 		case 0x303C0C: case 0x303C0D:
-			//MiniCDI::Log("[CDIC] ACHAN <= %04X", value);
+			MiniCDI::Log("[CDIC] ACHAN $%04X", value);
 			ACHAN = value;
 			break;
 
@@ -279,7 +265,7 @@ void CDIC::write16(uint32_t addr, uint16_t value)
 			break;
 
 		case 0x303FF8: case 0x303FF9:
-			//MiniCDI::Log("[CDIC] DMACTL <= %04X", value);
+			MiniCDI::Log("[CDIC] DMACTL $%04X = DMA @%04X", value, value & 0x3FFF);
 			DMACTL = value;
 			if (value & 0x8000)
 			{
@@ -293,7 +279,7 @@ void CDIC::write16(uint32_t addr, uint16_t value)
 			break;
 
 		case 0x303FFA: case 0x303FFB:
-			MiniCDI::Log("[CDIC] AUDCTL <= %04X", value);
+			MiniCDI::Log("[CDIC] AUDCTL $%04X", value);
 			AUDCTL = value;
 			if (value & 0x0800)
 			{
@@ -341,8 +327,7 @@ void CDIC::write16(uint32_t addr, uint16_t value)
 						// Set disc status to inactive
 						CdicController.reading = false;
 						CdicController.seek = false;
-						CdicController.delayed_sectors = 6;
-						CdicController.curr_lba = 0;
+						CdicController.delayed_sectors = 0;
 						CdicController.is_mode2 = CMD == 0x24;
 						break;
 
@@ -364,29 +349,25 @@ void CDIC::write16(uint32_t addr, uint16_t value)
 					case 0x29:
 					case 0x2A:
 					case 0x2C:
-						switch (CMD) {
-							case 0x29: MiniCDI::Log("[CDIC] Start read MODE1 at $%08X (0x%02X)", TIME, CMD); break;
-							case 0x2A: MiniCDI::Log("[CDIC] Start read MODE2 at $%08X (0x%02X)", TIME, CMD); break;
-							case 0x2C: MiniCDI::Log("[CDIC] Seek MODE1 at $%08X? (0x%02X)", TIME, CMD); break;
+						switch (CMD)
+						{
+							case 0x29: MiniCDI::Log("[CDIC] MODE1 %08X", TIME); break;
+							case 0x2A: MiniCDI::Log("[CDIC] MODE2 %08X", TIME); break;
+							case 0x2C: MiniCDI::Log("[CDIC] MODE1 Seek? %08X", TIME); break;
 						}
 
 						// Set disc status to active. This will cause it to start reading each sector at 75Hz.
 						CdicController.reading = true;
 						CdicController.seek = CMD == 0x2C;
-						CdicController.curr_lba = disc->get_lba_from_time(TIME);
 						CdicController.is_mode2 = CMD == 0x2A ? true : false;
-						disc->read_sector(CdicController.curr_lba);
+						disc->open_file(TIME >> 24, TIME >> 16, TIME >> 8);
+						disc->read_sector();
 						break;
 
 					case 0x2E:
-						if (ACHAN != 0 && (AUDCTL & 0x0800) == 0)
-						{
-							MiniCDI::Log("[CDIC] Update MODE2 parameters & abort ADPCM (0x%02X)", CMD);
+						MiniCDI::Log("[CDIC] ABORT"); // actually updates parameters?
+						if (ACHAN != 0 && (AUDCTL & 0x0800) == 0) {
 							AUDIOCONTROLLER_CLEAR
-						}
-						else
-						{
-							MiniCDI::Log("[CDIC] Update MODE2 parameters (0x%02X)", CMD);
 						}
 						break;
 				}
@@ -397,8 +378,6 @@ void CDIC::write16(uint32_t addr, uint16_t value)
 
 			if (!(value & 0x4000))
 			{
-				MiniCDI::Log("[CDIC] Disc read aborted by DBUF");
-
 				// Reset only the disc read status
 				CdicController = {0};
 			}
@@ -433,12 +412,12 @@ void CDIC::write32(uint32_t addr, uint32_t value)
 			break;
 
 		case 0x303C02:
-			//MiniCDI::Log("[CDIC] TIME <= %08X", value);
+			// MiniCDI::Log("[CDIC] TIME <= %08X", value);
 			TIME = value;
 			break;
 
 		case 0x303C08:
-			//MiniCDI::Log("[CDIC] CHAN <= %08X", value);
+			MiniCDI::Log("[CDIC] CHAN $%08X", value);
 			CHAN = value;
 			break;
 	}

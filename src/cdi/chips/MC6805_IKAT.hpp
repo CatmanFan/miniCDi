@@ -71,7 +71,10 @@ public:
 		if (byte4 >= 0) { Ch[c].Out.push_back(byte4); }
 
 		if (delay > 0)
+		{
 			Ch[c].Delay = delay;
+			MiniCDI::Log("[IKAT] Polled response with delay of %d", delay);
+		}
 		else
 			send_packet(c);
 	}

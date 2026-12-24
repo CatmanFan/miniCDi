@@ -158,7 +158,6 @@ int main(int argc, char** argv)
 	#else
 	MiniCDI::Config.LogFile = ini["CDI"]["Logging"].compare("1") == 0 ? fopen(logPath.c_str(), "wt") : NULL;
 	#endif
-	MiniCDI::Config.ShowFPS = false;
 	MiniCDI::Config.NvramFile = ini["CDI"]["AutosaveNVRAM"].compare("1") == 0 ? nvramPath : "";
 	// MiniCDI::Config.PCB_LLTest = true;
 
@@ -175,6 +174,7 @@ int main(int argc, char** argv)
 
 	int frames_run = 0;
 	bool has_quit = false;
+	bool no_frame_limit = false;
 	while (!has_quit)
 	{
         SDL_Event e;
@@ -199,18 +199,31 @@ int main(int argc, char** argv)
 					}
 
 					if (e.key.keysym.sym == SDLK_r && e.type == SDL_KEYDOWN) cdi.reset();
-					if (e.key.keysym.sym == SDLK_e && e.type == SDL_KEYDOWN) cdi.play_disc();
+					if (e.key.keysym.sym == SDLK_p && e.type == SDL_KEYDOWN) cdi.play_disc();
+					if (e.key.keysym.sym == SDLK_t && e.type == SDL_KEYDOWN) no_frame_limit = !no_frame_limit;
 					if (e.key.keysym.sym == SDLK_v && e.type == SDL_KEYDOWN) SDL_SetWindowSize(screen.Video.window, w == 768 ? 384 : 768, h == 560 ? 280 : 560);
 					break;
 
 				case SDL_MOUSEMOTION:
+					if (mouse_active) cdi.pd.set_coord(e.motion.x, e.motion.y, w, h);
+					break;
+
 				case SDL_MOUSEBUTTONDOWN:
+					if (mouse_active)
+					{
+						if (e.button.button == 1) cdi.pd.set_button(PointingDevice::Button1, true);
+						if (e.button.button == 3) cdi.pd.set_button(PointingDevice::Button2, true);
+						cdi.pd.set_coord(e.motion.x, e.motion.y, w, h); // This has to be set AFTER `set_button` so that it can be polled
+					}
+					break;
+
 				case SDL_MOUSEBUTTONUP:
-					// if (mouse_active) {
-						// cdi.pd.set_button(PointingDevice::Button1, e.button.button == 1 && e.button.state == SDL_PRESSED);
-						// cdi.pd.set_button(PointingDevice::Button2, e.button.button == 3 && e.button.state == SDL_PRESSED);
-						// cdi.pd.set_coord(e.motion.x, e.motion.y, w, h); // This has to be set AFTER `set_button` so that it can be polled
-					// }
+					if (mouse_active)
+					{
+						if (e.button.button == 1) cdi.pd.set_button(PointingDevice::Button1, false);
+						if (e.button.button == 3) cdi.pd.set_button(PointingDevice::Button2, false);
+						cdi.pd.set_coord(e.motion.x, e.motion.y, w, h); // This has to be set AFTER `set_button` so that it can be polled
+					}
 					break;
 
 				case SDL_WINDOWEVENT:
@@ -240,11 +253,16 @@ int main(int argc, char** argv)
 			screen.update_ftd(cdi.get_ftd(), cdi.get_ftd_width());
 
 		// Benchmark end
-		const auto t2 = std::chrono::steady_clock::now();
-		const std::chrono::duration<uint_fast32_t, std::nano> t_duration = t2 - t1;
-		if (t_duration.count() < 16'666'667) {
-			const int wait_ms = 16'666'667 - t_duration.count();
-			std::this_thread::sleep_for(std::chrono::nanoseconds(wait_ms));
+		if (!no_frame_limit)
+		{
+			const auto t2 = std::chrono::steady_clock::now();
+			const std::chrono::duration<uint_fast32_t, std::nano> t_duration = t2 - t1;
+
+			if (t_duration.count() < 16666667)
+			{
+				const int wait_ms = 16666667 - t_duration.count();
+				std::this_thread::sleep_for(std::chrono::nanoseconds(wait_ms));
+			}
 		}
 	}
 	

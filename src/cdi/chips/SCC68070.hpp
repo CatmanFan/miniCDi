@@ -152,7 +152,7 @@ struct SCC68070
 		uint16_t T1; // unused
 		uint16_t T2; // unused
 
-		int cycles_to_T0_interrupt;
+		// int cycles_to_T0_interrupt; // unused
 
 		void T0_interrupt()
 		{
@@ -160,7 +160,7 @@ struct SCC68070
 			T0 = RLR;
 			SCC68070::interrupt(SCC68070::IPL_TIMER, true);
 
-			cycles_to_T0_interrupt = (0xFFFF - RLR) * 96;
+			// cycles_to_T0_interrupt = (0xFFFF - RLR) * 96; // unused
 		}
 
 		void reset()
@@ -170,7 +170,7 @@ struct SCC68070
 			RLR = 0;
 
 			T0 = 0;	
-			cycles_to_T0_interrupt = 0xFFFF * 96;
+			// cycles_to_T0_interrupt = 0xFFFF * 96; // unused
 		}
 
 		Timer()

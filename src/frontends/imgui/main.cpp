@@ -88,7 +88,6 @@ static void InitConfig(const std::filesystem::path &biosPath)
 		#else
 		MiniCDI::Config.LogFile = ini["MiniCDI"]["Logging"].compare("1") == 0 ? fopen(log_path.c_str(), "wt") : NULL;
 		#endif
-		MiniCDI::Config.ShowFPS = ini["MiniCDI"]["FPS"].compare("1") == 0;
 		#ifdef __WIIU__
 			MiniCDI::Config.NvramFile = ini["CDI"]["AutosaveNVRAM"].compare("1") == 0 ? (wiiu_sd_prefix + "wiiu/apps/miniCDi/rom/" + biosPath.stem().string() + ".nvram") : "";
 		#endif
@@ -126,7 +125,6 @@ static void ReloadConfig()
 		MiniCDI::Config.FrameSkip = std::stoi(ini["MiniCDI"]["FrameSkip"]);
 		// MiniCDI::Config.PointerAdvance = std::stoi(ini["MiniCDI"]["PointerAdvance"]) + 1;
 		// MiniCDI::Config.LogFile = fopen(log_path.c_str(), "wt");
-		MiniCDI::Config.ShowFPS = ini["MiniCDI"]["FPS"].compare("1") == 0;
 		// MiniCDI::Config.NvramFile = biosPath.stem().string() + ".nvram");
 	#endif
 }

@@ -1,12 +1,11 @@
-#ifndef MINICDI_IMS66490_CDIC
-#define MINICDI_IMS66490_CDIC
+#pragma once
 
 /*****
   DISCLAIMER:
   Partially sourced from the MAME CDIC driver and documentation by Slamy.
  *****/
 
-class CDIC
+struct CDIC
 {
 	SCC68070* _68070;
 	uint8_t* memory;
@@ -48,15 +47,14 @@ class CDIC
 		bool reading; // Whether is actively reading data
 		bool seek;
 		int delayed_sectors; // Number of sectors to delay for reading (e.g. to simulate discspin)
-		int curr_lba; // Taken from TIME register and then incremented
 		bool is_mode2; // Determines whether to apply MODE2 filter
 	} CdicController;
 
 	bool disc_check_filter();
 	void disc_process_sector();
 
-public:
-	friend class SLAVE;
+// public:
+	// friend class SLAVE;
 
 	CDIC(SCC68070* _68070, uint8_t* memory, CDiDisc *disc);
 
@@ -72,7 +70,11 @@ public:
 		_68070->interrupt(SCC68070::IPL_IN4N, false);
 	}
 
-	void tick();
+	inline void tick()
+	{
+		disc_process_sector();
+		update_soundmap_unit();
+	}
 
 	uint16_t read16(uint32_t addr);
 	void write16(uint32_t addr, uint16_t value);
@@ -81,5 +83,3 @@ public:
 
 	inline bool is_reading() { return CdicController.reading; } // do friend class PhilipsCDI?
 };
-
-#endif

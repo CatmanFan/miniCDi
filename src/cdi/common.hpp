@@ -32,10 +32,26 @@
 	#define MINICDI_MEMFREE(PTR) free(PTR);
 #endif
 
+// Emulator config
+namespace MiniCDI
+{
+	struct _config
+	{
+		bool TestPlug = false; // enables service menu
+		bool PCB_LLTest = false;
+		bool PAL = true;
+		bool AnalogColors = false;
+		size_t FrameSkip = 0;
+
+		FILE* LogFile = nullptr;
+		std::string NvramFile = "";
+	};
+	inline struct _config Config;
+}
+
 // Global defs
 #include "cdi/m68k/m68k.h"
 #include "cdi/OS9.hpp"
-#include "../Config.hpp"
 #include "../Log.hpp"
 #include "cdi/CDiDisc.hpp"
 #include "cdi/AdpcmDecoder.hpp"

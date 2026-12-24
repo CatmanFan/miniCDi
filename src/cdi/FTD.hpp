@@ -28,20 +28,23 @@ struct FTD
 				digit_height = 7;
 				digit_count = 7;
 				break;
+
 			case FTD_220_40:
 				digit_width = 5;
 				digit_height = 7;
 				digit_count = 7;
 				break;
+
 			case FTD_470:
 				digit_width = 5;
 				digit_height = 7;
-				digit_count = 3;
+				// digit_count = 3;
+				digit_count = 7;
 				break;
 		}
+
 		digit_spacingX = 3;
 		digit_spacingY = 1;
-		digit_count = 7;
 
 		display.assign(get_display_width() * get_display_height(), 0x00);
 	}

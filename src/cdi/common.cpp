@@ -64,7 +64,7 @@ void m68k_write_memory_8(unsigned int address, unsigned int value)
 {
 	if (MY_PLAYER.philips)
 	{
-		if (!(FLAG_S && (address >> 30) == 0x2)) 
+		if (!(FLAG_S && (address >> 30) == 0x2))
 			address &= 0xFFFFFF;
 		return MY_PLAYER.philips->write8(address, value);
 	}

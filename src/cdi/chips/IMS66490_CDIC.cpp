@@ -118,7 +118,7 @@ void CDIC::update_soundmap_unit()
 		const uint8_t coding = memory[(AudioController.buffer == 2 ? 0x303200 : 0x302800) + 11];
 		if (coding == 0xFF)
 		{
-			MiniCDI::Log("[CDIC:DSP] Encountered $FF coding, reset");
+			printf("[CDIC:DSP] Encountered $FF coding, reset\n");
 			AUDIOCONTROLLER_CLEAR
 
 			AUDCTL &= ~0x0800; // reset Playback Start bit (cdiemu does not unset this bit?)
@@ -145,7 +145,7 @@ void CDIC::update_soundmap_unit()
 			ABUF |= 0x8000;
 			if (AUDCTL & 0x2000)
 			{
-				MiniCDI::Log("[CDIC:DSP] Audio sector playback finished (IRQ). Sector interval: %d", AudioController.sector_interval);
+				printf("[CDIC:DSP] Audio sector playback finished (IRQ). Sector interval: %d\n", AudioController.sector_interval);
 				_68070->interrupt(SCC68070::IPL_IN4N, true);
 			}
 		}
@@ -166,24 +166,24 @@ uint16_t CDIC::read16(uint32_t addr)
 			return (memory[addr] << 8) | memory[addr+1];
 
 		case 0x303C00: case 0x303C01:
-			//MiniCDI::Log("[CDIC] CMD => %04X", CMD);
+			printf("[CDIC] CMD => %04X\n", CMD);
 			return CMD;
 
 		case 0x303C06: case 0x303C07:
-			//MiniCDI::Log("[CDIC] FILE => %04X", FILE);
+			printf("[CDIC] FILE => %04X\n", FILE);
 			return FILE;
 
 		case 0x303C0C: case 0x303C0D:
-			//MiniCDI::Log("[CDIC] ACHAN => %04X", ACHAN);
+			printf("[CDIC] ACHAN => %04X\n", ACHAN);
 			return ACHAN;
 
 		case 0x303C80: case 0x303C81:
-			//MiniCDI::Log("[CDIC] DSEL => %04X", DSEL);
+			printf("[CDIC] DSEL => %04X\n", DSEL);
 			return DSEL;
 
 		case 0x303FF4: case 0x303FF5:
 		{
-			//MiniCDI::Log("[CDIC] ABUF => %04X", ABUF);
+			printf("[CDIC] ABUF => %04X\n", ABUF);
 			const uint16_t value = ABUF;
 			if (ABUF & 0x8000) {
 				ABUF &= ~0x8000;
@@ -194,7 +194,7 @@ uint16_t CDIC::read16(uint32_t addr)
 
 		case 0x303FF6: case 0x303FF7:
 		{
-			//MiniCDI::Log("[CDIC] XBUF => %04X", XBUF);
+			printf("[CDIC] XBUF => %04X\n", XBUF);
 			const uint16_t value = XBUF;
 			if (XBUF & 0x8000) {
 				XBUF &= ~0x8000;
@@ -204,23 +204,23 @@ uint16_t CDIC::read16(uint32_t addr)
 		}
 
 		case 0x303FF8: case 0x303FF9:
-			//MiniCDI::Log("[CDIC] DMACTL => %04X", DMACTL);
+			printf("[CDIC] DMACTL => %04X\n", DMACTL);
 			return DMACTL;
 
 		case 0x303FFA: case 0x303FFB:
 		{
-			MiniCDI::Log("[CDIC] AUDCTL => %04X", AUDCTL);
+			printf("[CDIC] AUDCTL => %04X\n", AUDCTL);
 			const uint16_t value = AUDCTL;
 			AUDCTL &= ~1;
 			return value;
 		}
 
 		case 0x303FFC: case 0x303FFD:
-			//MiniCDI::Log("[CDIC] IVEC => %04X", IVEC);
+			printf("[CDIC] IVEC => %04X\n", IVEC);
 			return IVEC;
 
 		case 0x303FFE: case 0x303FFF:
-			//MiniCDI::Log("[CDIC] DBUF => %04X", DBUF);
+			printf("[CDIC] DBUF => %04X\n", DBUF);
 			return DBUF;
 	}
 }
@@ -235,37 +235,37 @@ void CDIC::write16(uint32_t addr, uint16_t value)
 			break;
 
 		case 0x303C00: case 0x303C01:
-			//MiniCDI::Log("[CDIC] CMD <= %04X", value);
+			printf("[CDIC] CMD <= %04X\n", value);
 			CMD = value;
 			break;
 
 		case 0x303C06: case 0x303C07:
-			MiniCDI::Log("[CDIC] FILE $%04X", value);
+			printf("[CDIC] FILE $%04X\n", value);
 			FILE = value;
 			break;
 
 		case 0x303C0C: case 0x303C0D:
-			MiniCDI::Log("[CDIC] ACHAN $%04X", value);
+			printf("[CDIC] ACHAN $%04X\n", value);
 			ACHAN = value;
 			break;
 
 		case 0x303C80: case 0x303C81:
-			//MiniCDI::Log("[CDIC] DSEL <= %04X", value);
+			printf("[CDIC] DSEL <= %04X\n", value);
 			DSEL = value;
 			break;
 
 		case 0x303FF4: case 0x303FF5:
-			//MiniCDI::Log("[CDIC] ABUF <= %04X", value);
+			printf("[CDIC] ABUF <= %04X\n", value);
 			ABUF = value;
 			break;
 
 		case 0x303FF6: case 0x303FF7:
-			//MiniCDI::Log("[CDIC] XBUF <= %04X", value);
+			printf("[CDIC] XBUF <= %04X\n", value);
 			XBUF = value;
 			break;
 
 		case 0x303FF8: case 0x303FF9:
-			MiniCDI::Log("[CDIC] DMACTL $%04X = DMA @%04X", value, value & 0x3FFF);
+			printf("[CDIC] DMACTL $%04X = DMA @%04X\n", value, value & 0x3FFF);
 			DMACTL = value;
 			if (value & 0x8000)
 			{
@@ -279,7 +279,7 @@ void CDIC::write16(uint32_t addr, uint16_t value)
 			break;
 
 		case 0x303FFA: case 0x303FFB:
-			MiniCDI::Log("[CDIC] AUDCTL $%04X", value);
+			printf("[CDIC] AUDCTL $%04X\n", value);
 			AUDCTL = value;
 			if (value & 0x0800)
 			{
@@ -287,31 +287,31 @@ void CDIC::write16(uint32_t addr, uint16_t value)
 				AudioController.buffer = 1;
 				AudioController.running = true;
 
-				MiniCDI::Log("[CDIC:DSP] Starting playback from %s", (value & 0x2000) ? "CPU" : "disc");
+				printf("[CDIC:DSP] Starting playback from %s\n", (value & 0x2000) ? "CPU" : "disc");
 			}
 			else
 			{
 				if (ACHAN != 0)
 				{
-					MiniCDI::Log("[CDIC:DSP] Aborting playback");
+					printf("[CDIC:DSP] Aborting playback\n");
 					AUDIOCONTROLLER_CLEAR
 				}
 				else
 				{
-					MiniCDI::Log("[CDIC:DSP] Polling end of playback");
+					printf("[CDIC:DSP] Polling end of playback\n");
 					AudioController.poll_end = true;
 				}
 			}
 			break;
 
 		case 0x303FFC: case 0x303FFD:
-			//MiniCDI::Log("[CDIC] IVEC <= %04X", value);
+			printf("[CDIC] IVEC <= %04X\n", value);
 			IVEC = value;
 			_68070->Ipl.vectors[SCC68070::IPL_IN4N] = value & 0x00FF;
 			break;
 
 		case 0x303FFE: case 0x303FFF:
-			//MiniCDI::Log("[CDIC] DBUF <= %04X", value);
+			printf("[CDIC] DBUF <= %04X\n", value);
 			DBUF = value;
 			if (value & 0x8000)
 			{
@@ -320,29 +320,29 @@ void CDIC::write16(uint32_t addr, uint16_t value)
 					case 0x23: // Known as "Reset Mode 1" in MAME
 					case 0x24: // Known as "Reset Mode 2" in MAME
 						switch (CMD) {
-							case 0x23: MiniCDI::Log("[CDIC] End disc rotation (0x%02X)", CMD); break;
-							case 0x24: MiniCDI::Log("[CDIC] End disc reading? (0x%02X)", CMD); break;
+							case 0x23: printf("[CDIC] End disc rotation (0x%02X)\n", CMD); break;
+							case 0x24: printf("[CDIC] End disc reading? (0x%02X)\n", CMD); break;
 						}
 
 						// Set disc status to inactive
 						CdicController.reading = false;
 						CdicController.seek = false;
-						CdicController.delayed_sectors = 0;
+						CdicController.delayed_sectors = 3;
 						CdicController.is_mode2 = CMD == 0x24;
 						break;
 
 					case 0x27:
-						MiniCDI::Log("[CDIC] Fetch Table of Contents (0x%02X)", CMD);
+						printf("[CDIC] Fetch Table of Contents (0x%02X)\n", CMD);
 						assert(0 && "[CDIC] Command 0x27 is currently unimplemented.");
 						break;
 
 					case 0x28:
-						MiniCDI::Log("[CDIC] Start CDDA playback (0x%02X)", CMD);
+						printf("[CDIC] Start CDDA playback (0x%02X)\n", CMD);
 						assert(0 && "[CDIC] Command 0x28 is currently unimplemented.");
 						break;
 
 					case 0x2B:
-						MiniCDI::Log("[CDIC] Stop CDDA playback? (0x%02X)", CMD);
+						printf("[CDIC] Stop CDDA playback? (0x%02X)\n", CMD);
 						CdicController.reading = false; // Replicate MAME behaviour
 						break;
 
@@ -351,21 +351,30 @@ void CDIC::write16(uint32_t addr, uint16_t value)
 					case 0x2C:
 						switch (CMD)
 						{
-							case 0x29: MiniCDI::Log("[CDIC] MODE1 %08X", TIME); break;
-							case 0x2A: MiniCDI::Log("[CDIC] MODE2 %08X", TIME); break;
-							case 0x2C: MiniCDI::Log("[CDIC] MODE1 Seek? %08X", TIME); break;
+							case 0x29:
+								printf("[CDIC] MODE1 %08X\n", TIME);
+								CdicController.is_mode2 = false;
+								CdicController.seek = false;
+								break;
+							case 0x2A:
+								printf("[CDIC] MODE2 %08X\n", TIME);
+								CdicController.is_mode2 = true;
+								CdicController.seek = false;
+								break;
+							case 0x2C:
+								printf("[CDIC] MODE1 Seek? %08X\n", TIME);
+								CdicController.is_mode2 = false;
+								CdicController.seek = true;
+								break;
 						}
 
 						// Set disc status to active. This will cause it to start reading each sector at 75Hz.
 						CdicController.reading = true;
-						CdicController.seek = CMD == 0x2C;
-						CdicController.is_mode2 = CMD == 0x2A ? true : false;
 						disc->open_file(TIME >> 24, TIME >> 16, TIME >> 8);
-						disc->read_sector();
 						break;
 
 					case 0x2E:
-						MiniCDI::Log("[CDIC] ABORT"); // actually updates parameters?
+						printf("[CDIC] ABORT\n"); // actually updates parameters?
 						if (ACHAN != 0 && (AUDCTL & 0x0800) == 0) {
 							AUDIOCONTROLLER_CLEAR
 						}
@@ -393,11 +402,11 @@ uint32_t CDIC::read32(uint32_t addr)
 			return (read16(addr) << 16) | read16(addr+2);
 
 			case 0x303C02:
-				//MiniCDI::Log("[CDIC] TIME => %08X", TIME);
+				printf("[CDIC] TIME => %08X\n", TIME);
 				return TIME;
 
 			case 0x303C08:
-				//MiniCDI::Log("[CDIC] CHAN => %08X", CHAN);
+				printf("[CDIC] CHAN => %08X\n", CHAN);
 				return CHAN;
 	}
 }
@@ -412,12 +421,12 @@ void CDIC::write32(uint32_t addr, uint32_t value)
 			break;
 
 		case 0x303C02:
-			// MiniCDI::Log("[CDIC] TIME <= %08X", value);
+			printf("[CDIC] TIME <= %08X\n", value);
 			TIME = value;
 			break;
 
 		case 0x303C08:
-			MiniCDI::Log("[CDIC] CHAN $%08X", value);
+			printf("[CDIC] CHAN $%08X\n", value);
 			CHAN = value;
 			break;
 	}

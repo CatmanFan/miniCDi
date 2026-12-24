@@ -93,7 +93,9 @@ public:
 		MiniCDI::Log("[DRVDSP] Disc reading not implemented!! resetting");
 		reset();
 		_68070->reset();
-		/*if (!(disc->Sector.Mode == 2 && (disc->Sector.Submode[1] & 0x04))) // not audio ?
+
+		/*disc->read_sector();
+		if (!(disc->Sector.Mode == 2 && (disc->Sector.Submode[1] & 0x04))) // not audio ?
 		{
 			uint32_t targetAddr = 0x300010;
 
@@ -113,14 +115,6 @@ public:
 			memcpy(&memory[targetAddr], &disc->Sector.Data[0], 2328*sizeof(char));
 			targetAddr += 2328;
 		}*/
-
-		// Update LBA
-		if (CdStatus.active) {
-			CdStatus.curr_lba++;
-			disc->read_sector(CdStatus.curr_lba);
-		} else {
-			CdStatus = {0};
-		}
 	}
 
 	inline uint8_t read8(uint32_t addr)
@@ -228,7 +222,7 @@ public:
 							CdStatus.active = true;
 							CdStatus.delayed_sectors = 6;
 							CdStatus.curr_lba = RTX;
-							disc->read_sector(CdStatus.curr_lba);
+							disc->read_sector();
 							break;
 
 						case 0x17:

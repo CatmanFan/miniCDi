@@ -123,32 +123,32 @@ void SLAVE::write8(uint32_t addr, uint8_t value)
 				switch (value)
 				{
 					default:
-						if (Ch[c].InSize > 0 && Ch[c].In.size() >= Ch[c].InSize) {
+						if (Ch[c].InSize > 0 && Ch[c].In.size() >= Ch[c].InSize)
+						{
 							PointerInterface.x = ((Ch[c].In[1] << 3) & 0b1110000000) | (Ch[c].In[2] & 0b01111111);
 							PointerInterface.y = ((Ch[c].In[0] << 4) & 0b1111110000) | (Ch[c].In[1] & 0b00001111);
-							// PointerInterface.posChanged = true;
-							// MiniCDI::Log("[SLAVE] set pointer pos (x=%d,y=%d)", PointerInterface.x, PointerInterface.y);
 							Ch[c].In.clear();
 							Ch[c].InSize = 0;
-							return;
+							return; // to avoid checking for empty command buffer
 						}
 
 						/** Set Pointer Pos **/
-						if (value >= 0xC0 && value <= 0xFF && Ch[c].In.size() == 1 && Ch[c].InSize == 0) {
+						if (value >= 0xC0 && value <= 0xFF && Ch[c].In.size() == 1 && Ch[c].InSize == 0)
+						{
 							Ch[c].InSize = 3;
-							return;
+							return; // to avoid checking for empty command buffer
 						}
 						break;
 
 					/** Enable Pointer Input **/
 					case 0x83:
-						MiniCDI::Log("[SLAVE] enable pointer input (0x%02X)", value);
+						MiniCDI::Log("[SLAVE] Enable PD (0x%02X)", value);
 						PointerInterface.enabled = true;
 						break;
 
 					/** Disable Pointer Input **/
 					case 0x84:
-						MiniCDI::Log("[SLAVE] disable pointer input (0x%02X)", value);
+						MiniCDI::Log("[SLAVE] Disable PD (0x%02X)", value);
 						PointerInterface.enabled = false;
 						break;
 				}
@@ -164,25 +164,24 @@ void SLAVE::write8(uint32_t addr, uint8_t value)
 								case 0xF0:
 								case 0xF2:
 								case 0xF6:
-									MiniCDI::Log("[SLAVE] set FTD display (0x%02X)", Ch[c].In[0]);
+									// MiniCDI::Log("[SLAVE] set FTD display (0x%02X)", Ch[c].In[0]);
 									if (ftd != NULL) ftd->update(Ch[c].In);
 									break;
 							}
 							Ch[c].In.clear();
 							Ch[c].InSize = 0;
+							return; // to avoid checking for empty command buffer
 						}
 						break;
 
 					/** Set Front Panel FTD **/
 					case 0xF0: // Mono-I?
 					case 0xF6: // Mono-II?
-						if (Ch[c].In.size() == 1 && Ch[c].InSize == 0) {
+						if (Ch[c].In.size() == 1 && Ch[c].InSize == 0)
+						{
 							Ch[c].InSize = value == 0xF6 ? 9 : 17;
+							return; // to avoid checking for empty command buffer
 						}
-						break;
-
-					case 0xA1:
-						MiniCDI::Log("[SLAVE] disc-related? (0x%02X)", value);
 						break;
 				}
 				break;
@@ -192,18 +191,24 @@ void SLAVE::write8(uint32_t addr, uint8_t value)
 				switch (value)
 				{
 					case 0x82:
-						MiniCDI::Log("[SLAVE] mute CDIC (0x%02X)", value);
-						if (_cdic) _cdic->AudioController.muted = true;
+						if (_cdic)
+						{
+							MiniCDI::Log("[SLAVE] CDIC Mute (0x%02X)", value);
+							_cdic->AudioController.muted = true;
+						}
 						break;
 
 					case 0x83:
-						MiniCDI::Log("[SLAVE] unmute CDIC (0x%02X)", value);
-						if (_cdic) _cdic->AudioController.muted = false;
+						if (_cdic)
+						{
+							MiniCDI::Log("[SLAVE] CDIC Unmute (0x%02X)", value);
+							_cdic->AudioController.muted = false;
+						}
 						break;
 
 					/** Reset CPU **/
 					case 0x8A:
-						MiniCDI::Log("[SLAVE] reset CPU (0x%02X)", value);
+						MiniCDI::Log("[SLAVE] Reset (0x%02X)", value);
 						_68070->reset();
 						break;
 
@@ -215,7 +220,7 @@ void SLAVE::write8(uint32_t addr, uint8_t value)
 						Ch[1].In.clear();
 						Ch[1].In.push_back(value);
 						Ch[1].InSize = value == 0xF6 || value == 0xF2 ? 9 : 17;
-						break;
+						return; // to avoid checking for empty command buffer
 				}
 				break;
 
@@ -227,23 +232,18 @@ void SLAVE::write8(uint32_t addr, uint8_t value)
 						if (Ch[c].InSize > 0 && Ch[c].In.size() >= Ch[c].InSize) {
 							switch (Ch[c].In[0]) {
 								case 0xB0:
-									MiniCDI::Log("[SLAVE] get disc status (0x%02X%02X%02X%02X)", Ch[c].In[0], Ch[c].In[1], Ch[c].In[2], Ch[c].In[3]);
+									MiniCDI::Log("[SLAVE] Report Disc Status (0x%02X%02X%02X%02X)", Ch[c].In[0], Ch[c].In[1], Ch[c].In[2], Ch[c].In[3]);
 									send_disc_status(Disc);
 									break;
 								case 0xB1:
-									MiniCDI::Log("[SLAVE] get disc base (0x%02X%02X%02X%02X)", Ch[c].In[0], Ch[c].In[1], Ch[c].In[2], Ch[c].In[3]);
+									// MiniCDI::Log("[SLAVE] Report Disc Base (0x%02X%02X%02X%02X)", Ch[c].In[0], Ch[c].In[1], Ch[c].In[2], Ch[c].In[3]);
 									Ch[c].Out = { 0xB1, 0x00, 0x00, 0x00 }; // use response data from MAME
 									assert_irq(c);
-									break;
-								case 0x80:
-									MiniCDI::Log("[SLAVE] DUMMY: Set unknown memory (0x%02X)", value);
-									break;
-								case 0x81:
-									MiniCDI::Log("[SLAVE] DUMMY: Unset unknown memory (0x%02X)", value);
 									break;
 							}
 							Ch[c].In.clear();
 							Ch[c].InSize = 0;
+							return; // to avoid checking for empty command buffer
 						}
 						break;
 
@@ -258,7 +258,7 @@ void SLAVE::write8(uint32_t addr, uint8_t value)
 
 					/** SLAVE rev **/
 					case 0xF0:
-						MiniCDI::Log("[SLAVE] get SLAVE revision (0x%02X)", value);
+						MiniCDI::Log("[SLAVE] Report SLAVE version (0x%02X)", value);
 						Ch[2].Out = { 0xF0, 0x32 }; // use response data from cdiemu (SLAVE 3.2?)
 						revision = Ch[2].Out[1];
 						assert_irq(2);
@@ -266,34 +266,22 @@ void SLAVE::write8(uint32_t addr, uint8_t value)
 
 					/** Pointer Type **/
 					case 0xF3:
-						MiniCDI::Log("[SLAVE] get pointer type (0x%02X)", value);
+						MiniCDI::Log("[SLAVE] Report PD (0x%02X)", value);
 						Ch[2].Out = { 0xF3, 0x01 }; /** cdifan: 1 => CL="c"; 2 => CL="d"; 3 => CL="b"; 4 => CL="a"; 5 => CL="c" + /kb1 **/
 						assert_irq(2);
 						break;
 
 					/** Boot Mode **/
 					case 0xF4:
-						MiniCDI::Log("[SLAVE] get test plug status (0x%02X)", value);
+						MiniCDI::Log("[SLAVE] Report Test Plug (0x%02X)", value);
 						Ch[2].Out = { 0xF4, static_cast<uint8_t>(MiniCDI::Config.TestPlug ? 0x01 : 0x00) };
 						assert_irq(2);
 						break;
 
 					/** Video Mode **/
 					case 0xF6:
-						MiniCDI::Log("[SLAVE] get video mode (0x%02X)", value);
+						MiniCDI::Log("[SLAVE] Report Video (0x%02X)", value);
 						Ch[2].Out = { 0xF6, static_cast<uint8_t>(MiniCDI::Config.PAL ? 0x02 : 0x01) };
-						break;
-
-					case 0xF7:
-						MiniCDI::Log("[SLAVE] DUMMY: Arm developer mode? (0x%02X)", value);
-						break;
-
-					case 0xFE:
-						MiniCDI::Log("[SLAVE] DUMMY: Disarm developer mode? (0x%02X)", value);
-						break;
-
-					case 0xFA:
-						MiniCDI::Log("[SLAVE] DUMMY: Enable X-Bus (0x%02X)", value);
 						break;
 				}
 				break;

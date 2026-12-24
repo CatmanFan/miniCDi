@@ -169,7 +169,7 @@ struct SCC68070
 			CR = 0;
 			RLR = 0;
 
-			T0 = 0;	
+			T0 = 0;
 			// cycles_to_T0_interrupt = 0xFFFF * 96; // unused
 		}
 

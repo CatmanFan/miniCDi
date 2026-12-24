@@ -1,5 +1,4 @@
-#ifndef MINICDI_MCD221_CIAP
-#define MINICDI_MCD221_CIAP
+#pragma once
 
 /** CIAP/CD–DRIVE ARCHITECTURE
 In conjunction with a suitable microcontroller, MC68HC05
@@ -10,7 +9,7 @@ ADPCM and CDDA audio. External I2S format audio (e.g.,
 MPEG1) may be input and mixed with the CIAP audio. CIAP
 audio output can be in either I2S or Sony formats. **/
 
-class CIAP
+struct CIAP
 {
 	SCC68070* _68070;
 	uint8_t* memory;
@@ -83,7 +82,8 @@ class CIAP
 		if (disc->Sector[CDiDisc::H_MODE] == 2 && CdStatus.selection)
 		{
 			// Use order from MAME
-			if (disc->Sector[CDiDisc::SH_FILE2] != (FILE & 0xFF)) {
+			if (disc->Sector[CDiDisc::SH_FILE2] != (FILE & 0xFF))
+			{
 				MiniCDI::Log("[CIAP] %02X:%02X:%02X skip: FILE %02X != %02X",
 							 disc->Sector[CDiDisc::H_MIN], disc->Sector[CDiDisc::H_SEC], disc->Sector[CDiDisc::H_FRAME], FILE & 0xFF, disc->Sector[CDiDisc::SH_FILE2]);
 				return false;
@@ -92,35 +92,43 @@ class CIAP
 			if ((disc->Sector[CDiDisc::SH_SUBMODE2] & 0b10000000) // EOF
 			 || (disc->Sector[CDiDisc::SH_SUBMODE2] & 0b00000001) // EOR
 			 || (disc->Sector[CDiDisc::SH_SUBMODE2] & 0b00010000) // Trigger
-			 ) {
-				if (disc->Sector[CDiDisc::SH_SUBMODE2] & 0b10000000) {
+			 )
+			{
+				if (disc->Sector[CDiDisc::SH_SUBMODE2] & 0b10000000)
+				{
 					MiniCDI::Log("[CIAP] %02X:%02X:%02X: reached EOF",
 								 disc->Sector[CDiDisc::H_MIN], disc->Sector[CDiDisc::H_SEC], disc->Sector[CDiDisc::H_FRAME]);
 					CdStatus.reading = false;
-				} else {
+					disc->close_file();
+				} else
+				{
 					MiniCDI::Log("[CIAP] %02X:%02X:%02X: autoread",
 								 disc->Sector[CDiDisc::H_MIN], disc->Sector[CDiDisc::H_SEC], disc->Sector[CDiDisc::H_FRAME]);
 				}
 				return true;
 			}
 
-			if (!(disc->Sector[CDiDisc::SH_SUBMODE2] & 0b00001110)) {
+			if (!(disc->Sector[CDiDisc::SH_SUBMODE2] & 0b00001110))
+			{
 				// Either message or empty sector (Green Book II.4.9.1)
 				MiniCDI::Log("[CDIC] %02X:%02X:%02X: skip: invalid sector");
 				return false;
 			}
 
-			if (!(TCM1 & (1<<disc->Sector[CDiDisc::SH_CHAN2])) && !(ACM2 & (1<<disc->Sector[CDiDisc::SH_CHAN2]))) {
+			if (!(TCM1 & (1<<disc->Sector[CDiDisc::SH_CHAN2])) && !(ACM2 & (1<<disc->Sector[CDiDisc::SH_CHAN2])))
+			{
 				MiniCDI::Log("[CIAP] %02X:%02X:%02X skip: channel %X does not match TCM1 ($%04X) or ACM2 ($%04X)",
 							 disc->Sector[CDiDisc::H_MIN], disc->Sector[CDiDisc::H_SEC], disc->Sector[CDiDisc::H_FRAME], disc->Sector[CDiDisc::SH_CHAN2], TCM1, ACM2);
 				return false;
 			}
 		}
 
-		if (disc->Sector[CDiDisc::SH_SUBMODE2] & 0b10000000) {
+		if (disc->Sector[CDiDisc::SH_SUBMODE2] & 0b10000000)
+		{
 			/*MiniCDI::Log("[CIAP] %02X:%02X:%02X: reached EOF",
 						 disc->Sector[CDiDisc::H_MIN], disc->Sector[CDiDisc::H_SEC], disc->Sector[CDiDisc::H_FRAME]);*/
 			CdStatus.reading = false;
+			disc->close_file();
 		}
 
 		return true;
@@ -137,6 +145,7 @@ class CIAP
 		}
 
 		// Skip if MODE2 not satisfied
+		disc->read_sector();
 		if (disc_check_filter())
 		{
 			MiniCDI::Log("[CIAP] %02X:%02X:%02X: copy to memory", disc->Sector[CDiDisc::H_MIN], disc->Sector[CDiDisc::H_SEC], disc->Sector[CDiDisc::H_FRAME]);
@@ -145,13 +154,13 @@ class CIAP
 			uint32_t targetAddr = 0x300000 + ((BMAN & 0b000100) ? 0x1BC2 : 0x1200);
 
 			// Fetch mainchannel data from frame, followed by subchannel data.
-			memcpy(&memory[targetAddr], &disc->Sector[0], 8);
+			memcpy(&memory[targetAddr], &disc->Sector[CDiDisc::H_MIN], 8);
 			targetAddr += 8;
 
 			// TACS contains audio channel.
 			// Should switch to ADPCM buffer at this point?
 
-			memcpy(&memory[targetAddr], &disc->Sector[8], 2332);
+			memcpy(&memory[targetAddr], &disc->Sector[CDiDisc::SH_FILE2], 2332);
 
 			// Mark mainchannel DATA as full
 			ISR |= 0x01;
@@ -197,17 +206,9 @@ class CIAP
 				_68070->interrupt(SCC68070::IPL_IN4N, true);
 			}
 		}
-
-		// Update LBA
-		if (CdStatus.reading) {
-			CdStatus.curr_lba++;
-			disc->read_sector(CdStatus.curr_lba);
-		} else {
-			abort();
-		}
 	}
 
-public:
+// public:
 	CIAP(SCC68070* _68070, uint8_t* memory, CDiDisc *disc) : _68070(_68070), memory(memory), disc(disc), CdStatus({0})
 	{
 	}
@@ -237,24 +238,9 @@ public:
 		DLOAD = 0;
 	}
 
-	inline void abort()
-	{
-		// MiniCDI::Log("[CIAP] abort");
-		CdStatus.reading = false;
-		CdStatus.selection = false;
-		CdStatus.audio = false;
-	}
-
 	inline void tick()
 	{
 		disc_process_sector();
-	}
-
-	inline void disc_set_lba(uint8_t min, uint8_t sec, uint8_t frame)
-	{
-		MiniCDI::Log("[CIAP] load LBA <= %02X:%02X:%02X", min, sec, frame);
-		CdStatus.curr_lba = disc->get_lba_from_time((min << 24) | (sec << 16) | (frame << 8));
-		disc->read_sector(CdStatus.curr_lba);
 	}
 
 	inline uint16_t read16(uint32_t addr)
@@ -325,7 +311,10 @@ public:
 							break;
 						case 0x0100:
 							MiniCDI::Log("[CIAP] CCR <= RESET (0x%04X)", value);
-							abort();
+							CdStatus.reading = false;
+							CdStatus.selection = false;
+							CdStatus.audio = false;
+							disc->close_file();
 							break;
 						case 0x3000:
 							MiniCDI::Log("[CIAP] CCR <= PREPA (0x%04X)", value);
@@ -388,5 +377,3 @@ public:
 
 	inline bool is_reading() { return CdStatus.reading; }
 };
-
-#endif

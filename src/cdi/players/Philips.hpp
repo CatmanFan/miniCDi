@@ -11,19 +11,6 @@ private:
 	CIAP* ciap = NULL;
 	FTD ftd;
 
-	inline bool check_for_unmapped(int address)
-	{
-		if ((address >= 0x080000 && address < 0x200000) // in-between DRAM banks
-		 || (address >= 0x328000 && address < 0x400000) // between NVRAM and ROM
-		 || (address >= 0x500000 && address < 0xD00000) // between MCD212 and VMPEG
-		 || (address >= 0xD00000 && address < 0xF00000)) // VMPEG is not connected
-		{
-			m68k_pulse_bus_error();
-			return false;
-		}
-		return true;
-	}
-
 public:
 	bool init(const std::string &bios, enum BoardType board) override;
 	~PhilipsCDI();

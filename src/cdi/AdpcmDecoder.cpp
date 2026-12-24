@@ -83,7 +83,7 @@ bool AdpcmDecoder::decode_sector(uint8_t *buffer)
 	int sample_freq = (coding & 0b00'01'00) != 0 ? 18900 : 37800;
 	int sample_chan = (coding & 0b00'00'01) != 0 ? 2 : 1;
 	enum SoundQualityLevel level = sample_freq != 37800 ? CDI_C : sample_bits == 8 ? CDI_A : CDI_B;
-	// MiniCDI::Log("[Audio:ADPCM] received sector of bps:%d, freq:%d, channels:%d", sample_bits, sample_freq, sample_chan);
+	// printf("[Audio:ADPCM] received sector of bps:%d, freq:%d, channels:%d\n", sample_bits, sample_freq, sample_chan);
 
 	// We are currently ONLY working with CD-i (not CD-DA) sectors (see CDiDisc.hpp).
 	// ***************************
@@ -153,7 +153,7 @@ bool AdpcmDecoder::decode_sector(uint8_t *buffer)
 #define ASND 2
 
 #define SAMPLE_COUNT 768
-#define MAX_SAMPLE_QUEUE 0
+#define MAX_SAMPLE_QUEUE 4096
 
 #if MINICDI_AUDIO == SDL2
 	#include <SDL2/SDL.h>
@@ -169,26 +169,31 @@ bool AdpcmDecoder::decode_sector(uint8_t *buffer)
 
 void AdpcmDecoder::play()
 {
+	// SDL2 AUDIO driver
 	#if MINICDI_AUDIO == SDL2
-		#if MAX_SAMPLE_QUEUE > 0
-		if (SDL_audio_valid && SDL_GetQueuedAudioSize(SDL_audio_id) < MAX_SAMPLE_QUEUE)
-		#endif
-			SDL_QueueAudio(SDL_audio_id, &output[0], output_size * sizeof(int16_t));
+	#if MAX_SAMPLE_QUEUE > 0
+	if (SDL_audio_valid && SDL_GetQueuedAudioSize(SDL_audio_id) < MAX_SAMPLE_QUEUE)
+	#else
+	if (SDL_audio_valid)
+	#endif
+		SDL_QueueAudio(SDL_audio_id, &output[0], output_size * sizeof(int16_t));
 	#endif
 
+	// ASND AUDIO driver (LIBOGC)
 	#if MINICDI_AUDIO == ASND
 	if (ASND_StatusVoice(1) == SND_WAITING || ASND_StatusVoice(1) == SND_UNUSED)
 		ASND_SetVoice(1, VOICE_STEREO_16BIT, 37800, 0, (uint8_t *)output, output_size, 255, 255, nullptr);
 	#endif
 }
 
+/// Initialises Audio driver
 AdpcmDecoder::AdpcmDecoder()
 {
-	// INIT AUDIO DRIVER
+	// SDL2 AUDIO driver
 	#if MINICDI_AUDIO == SDL2
 	if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
 	{
-		MiniCDI::Log("[Audio:SDL2] failed to init audio subsystem");
+		printf("[Audio:SDL2] failed to init audio subsystem\n");
 		SDL_audio_valid = false;
 		return;
 	}
@@ -205,16 +210,17 @@ AdpcmDecoder::AdpcmDecoder()
 		SDL_audio_valid = SDL_audio_id > 0;
 		if (SDL_audio_valid)
 		{
-			MiniCDI::Log("[Audio:SDL2] initialized audio device #%d", SDL_audio_id);
-			// MiniCDI::Log("[Audio:SDL2] audiospec frequency: %d", received.freq);
-			// MiniCDI::Log("[Audio:SDL2] audiospec format: %d", received.format);
-			// MiniCDI::Log("[Audio:SDL2] audiospec channels: %d", received.channels);
-			// MiniCDI::Log("[Audio:SDL2] audiospec samples: %d", received.samples);
+			printf("[Audio:SDL2] initialized audio device #%d\n", SDL_audio_id);
+			// printf("[Audio:SDL2] audiospec frequency: %d\n", received.freq);
+			// printf("[Audio:SDL2] audiospec format: %d\n", received.format);
+			// printf("[Audio:SDL2] audiospec channels: %d\n", received.channels);
+			// printf("[Audio:SDL2] audiospec samples: %d\n", received.samples);
 			SDL_PauseAudioDevice(SDL_audio_id, 0);
 		}
 	}
 	#endif
 
+	// ASND AUDIO driver (LIBOGC)
 	#if MINICDI_AUDIO == ASND
 	// ...
 	ASND_Pause(0);
@@ -222,12 +228,13 @@ AdpcmDecoder::AdpcmDecoder()
 
 	// INIT OUTPUT BUFFER
 	MINICDI_MEMALIGN(int16_t, output, OUTPUT_MAX_SIZE);
-	MiniCDI::Log("[Audio] Initialized audio buffer");
+	printf("[Audio] Initialized audio buffer\n");
 }
 
+/// CLOSE AUDIO DRIVER
 AdpcmDecoder::~AdpcmDecoder()
 {
-	// CLOSE AUDIO DRIVER
+	// SDL2 AUDIO driver
 	#if MINICDI_AUDIO == SDL2
 	if (SDL_audio_valid)
 	{
@@ -237,6 +244,7 @@ AdpcmDecoder::~AdpcmDecoder()
 	}
 	#endif
 
+	// ASND AUDIO driver (LIBOGC)
 	#if MINICDI_AUDIO == ASND
 	ASND_Pause(1);
 	#endif
@@ -244,6 +252,6 @@ AdpcmDecoder::~AdpcmDecoder()
 	if (output != NULL)
 	{
 		MINICDI_MEMFREE(output);
-		MiniCDI::Log("[Audio] Closed audio buffer");
+		printf("[Audio] Closed audio buffer\n");
 	}
 }

@@ -349,13 +349,13 @@ void SCC68070::DMA::memory_transfer(uint32_t start_address)
 
 		if (is_second) start_address = DAC;
 
-		MiniCDI::Log("[SCC68070:DMA%d] $%08X %s $%08X (%d %s)", is_second ? 2 : 1,
-					 start_address,
-					 OCR & 0x80 ? "=>" : "<=",
-					 MAC,
-					 MTC,
-					 OCR & 0x10 ? "words" : "bytes"/*,
-					 DCR & 0x80 ? "cycle-steal" : "burst"*/);
+		// MiniCDI::Log("[SCC68070:DMA%d] $%08X %s $%08X (%d %s)", is_second ? 2 : 1,
+					 // start_address,
+					 // OCR & 0x80 ? "=>" : "<=",
+					 // MAC,
+					 // MTC,
+					 // OCR & 0x10 ? "words" : "bytes"/*,
+					 // DCR & 0x80 ? "cycle-steal" : "burst"*/);
 
 		// Avoid segmentation fault
 		if (MAC < 8388608 && start_address < 8388608)
@@ -364,7 +364,7 @@ void SCC68070::DMA::memory_transfer(uint32_t start_address)
 			{
 				if (CCR & 0x10)
 				{
-					MiniCDI::Log("[SCC68070:DMA%d] transfer aborted", is_second ? 2 : 1);
+					MiniCDI::Log("[SCC68070:DMA%d] Transfer aborted", is_second ? 2 : 1);
 					CSR |= 0b10010000; // COC and ERR set
 					CSR &= 0b11110111; // Channel Active unset
 					CER = 0b10001u; // Abort Error

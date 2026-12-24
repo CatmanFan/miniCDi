@@ -343,7 +343,7 @@ public:
 
 										case 0xE1:
 											MiniCDI::Log("[IKAT] init CIAP sector read (0x%02X)", Ch[c].In[0]);
-											_ciap->disc_set_lba(Ch[c].In[1], Ch[c].In[2], Ch[c].In[3]);
+											_ciap->disc->open_file(Ch[c].In[1], Ch[c].In[2], Ch[c].In[3]);
 											break;
 									}
 									Ch[c].In.clear();

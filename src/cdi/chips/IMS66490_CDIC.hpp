@@ -50,7 +50,6 @@ struct CDIC
 		bool is_mode2; // Determines whether to apply MODE2 filter
 	} CdicController;
 
-	bool disc_check_filter();
 	void disc_process_sector();
 
 // public:

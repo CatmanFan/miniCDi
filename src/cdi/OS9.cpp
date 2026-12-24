@@ -39,7 +39,7 @@ namespace MiniCDI
 			const std::vector<Module> prevModules = modules;
 			modules.clear();
 
-			uint32_t offsets[][2] = 
+			uint32_t offsets[][2] =
 			{
 				{0x000000, 0x080000},
 				{0x200000, 0x280000},
